@@ -4873,8 +4873,11 @@ function wirePipCanvas(){
     if(_pip.act.mode==='pan'){ _pip.panX=_pip.act.px+(mx-_pip.act.sx); _pip.panY=_pip.act.py+(my-_pip.act.sy); renderPip(); return; }
     const [cx,cy]=toC(mx,my);
     if(_pip.act.mode==='devmove'){ const d=deviceById(_pip.act.id); if(d){ d.posX=cx-_pip.act.dx; d.posY=cy-_pip.act.dy; renderPip(); } return; }
-    if(_pip.act.mode==='elevmove'){ const ev=elevById(_pip.act.id); if(ev){ ev.fx=cx-_pip.act.dx; ev.fy=cy-_pip.act.dy; renderPip(); } return; }
-    if(_pip.act.mode==='elevscale'){ const ev=elevById(_pip.act.id); if(ev){ const d=elevDef(ev.kind), refP=canvasRefPitch()||2.6, baseH=d.h_mm/refP; ev.scale=Math.max(0.3,Math.min(4,(ev.fy-cy)/baseH)); renderPip(); } return; }
+    if(_pip.act.mode==='elevmove'){ const ev=elevById(_pip.act.id); if(ev){ ev.fx=cx-_pip.act.dx; ev.fy=cy-_pip.act.dy; elevSnap(ev, m.sc); renderPip(); } return; }
+    if(_pip.act.mode==='elevscale'){ const ev=elevById(_pip.act.id); if(ev){ const refP=canvasRefPitch()||2.6;
+        if(ev.kind==='stage'){ ev.wMm=Math.max(10,(cx-ev.fx)*2)*refP; ev.hMm=Math.max(5,ev.fy-cy)*refP; }
+        else { const d=elevDef(ev.kind), baseH=d.h_mm/refP; ev.scale=Math.max(0.3,Math.min(4,(ev.fy-cy)/baseH)); }
+        renderPip(); } return; }
     const p=pipById(_pip.act.id); if(!p) return;
     // PIPs may extend beyond the canvas; the overflow is greyed out when drawn.
     if(_pip.act.mode==='move'){ p.x=cx-_pip.act.dx; p.y=cy-_pip.act.dy; pipSnap(p, m.sc); }
@@ -4928,13 +4931,26 @@ const ELEV_LIB = [
   { key:'stage',  name:'Stage / riser',     w_mm:6096, h_mm:610  },
 ];
 function elevDef(kind){ return ELEV_LIB.find(e=>e.key===kind) || ELEV_LIB[0]; }
-function elevSize(e){ const d=elevDef(e.kind), refP=canvasRefPitch()||2.6, s=e.scale||1;
-  return { w:(d.w_mm/refP)*s, h:(d.h_mm/refP)*s }; }
+function elevSize(e){ const d=elevDef(e.kind), refP=canvasRefPitch()||2.6;
+  if(e.kind==='stage'){ const wmm=(e.wMm!=null?e.wMm:d.w_mm), hmm=(e.hMm!=null?e.hMm:d.h_mm); return { w:wmm/refP, h:hmm/refP }; }
+  const s=e.scale||1; return { w:(d.w_mm/refP)*s, h:(d.h_mm/refP)*s }; }
+function elevSetDimFt(id,dim,val){ const e=elevById(id); if(!e) return; const mm=Math.max(0.25,parseFloat(val)||0)*304.8; if(dim==='w') e.wMm=mm; else e.hMm=mm; renderPip(); autosaveSoon(); }
 function elevRect(e){ const sz=elevSize(e); return { x:(e.fx||0)-sz.w/2, y:(e.fy||0)-sz.h, w:sz.w, h:sz.h }; }
 function elevById(id){ return (project.elevations||[]).find(e=>e.id===id)||null; }
 function elevNewId(){ return 'ev'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36); }
 function elevLabel(e){ const d=elevDef(e.kind), s=e.scale||1;
-  return e.kind==='stage' ? (fmtFt(d.w_mm*s)+' wide') : (fmtFt(d.h_mm*s)+' tall'); }
+  if(e.kind==='stage'){ const wmm=(e.wMm!=null?e.wMm:d.w_mm), hmm=(e.hMm!=null?e.hMm:d.h_mm); return fmtFt(wmm)+' × '+fmtFt(hmm); }
+  return fmtFt(d.h_mm*s)+' tall'; }
+// Snap an elevation element's feet point (fx centre, fy floor) to canvas/screen/device
+// edges & centres and to other elements — honouring the Snap toggle.
+function elevSnap(e, sc){
+  if(!_pip.snap) return; const tol=10/(sc||1); const {xs,ys}=pipSnapLines(); const sz=elevSize(e);
+  (project.elevations||[]).forEach(o=>{ if(o.id===e.id) return; xs.push(o.fx); const r=elevRect(o); ys.push(o.fy, r.y); });
+  let bx=null; [e.fx-sz.w/2, e.fx, e.fx+sz.w/2].forEach(v=>{ xs.forEach(t=>{ const d=Math.abs(v-t); if(d<=tol&&(!bx||d<bx.d)) bx={d,adj:t-v}; }); });
+  if(bx) e.fx=Math.round(e.fx+bx.adj);
+  let by=null; [e.fy, e.fy-sz.h].forEach(v=>{ ys.forEach(t=>{ const d=Math.abs(v-t); if(d<=tol&&(!by||d<by.d)) by={d,adj:t-v}; }); });
+  if(by) e.fy=Math.round(e.fy+by.adj);
+}
 function pipToggleElev(v){ _pip.showElev=!!v; const a=document.getElementById('pipElevToggle'),b=document.getElementById('pipElevToggle2'); if(a)a.checked=_pip.showElev; if(b)b.checked=_pip.showElev; renderPip(); }
 function elevAdd(kind){
   const res=canvasResolution(); const hasDev=(project.devices||[]).length>0;
@@ -5071,10 +5087,16 @@ function renderElevList(){
         <button onclick="event.stopPropagation();elevFlip('${e.id}')" title="Flip horizontally" style="background:none;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);cursor:pointer;font-size:11px;padding:1px 6px">⇋</button>
         <button onclick="event.stopPropagation();elevDelete('${e.id}')" title="Remove" style="background:none;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);cursor:pointer;font-size:11px;padding:1px 6px">✕</button>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-dim)">
-        <span>Size</span><input type="range" min="0.5" max="2.5" step="0.05" value="${e.scale||1}" onclick="event.stopPropagation()" oninput="elevSetScale('${e.id}',this.value)" style="flex:1;min-width:0">
-        <span style="white-space:nowrap">${elevLabel(e)}</span>
-      </div>
+      ${ e.kind==='stage'
+        ? `<div style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-dim)">
+             <span>W</span><input type="number" step="0.5" min="0.5" value="${(((e.wMm!=null?e.wMm:elevDef(e.kind).w_mm)/304.8)).toFixed(1)}" onclick="event.stopPropagation()" onchange="elevSetDimFt('${e.id}','w',this.value)" style="width:52px;background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:2px 4px;font-size:11px">
+             <span>H</span><input type="number" step="0.5" min="0.5" value="${(((e.hMm!=null?e.hMm:elevDef(e.kind).h_mm)/304.8)).toFixed(1)}" onclick="event.stopPropagation()" onchange="elevSetDimFt('${e.id}','h',this.value)" style="width:52px;background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);padding:2px 4px;font-size:11px">
+             <span>ft</span>
+           </div>`
+        : `<div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-dim)">
+             <span>Size</span><input type="range" min="0.5" max="2.5" step="0.05" value="${e.scale||1}" onclick="event.stopPropagation()" oninput="elevSetScale('${e.id}',this.value)" style="flex:1;min-width:0">
+             <span style="white-space:nowrap">${elevLabel(e)}</span>
+           </div>` }
     </div>`; }).join('');
 }
 // Full-scene PNG (wall + PIPs + devices + elevation silhouettes), as shown — the
