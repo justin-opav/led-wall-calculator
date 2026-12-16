@@ -4891,6 +4891,16 @@ function wirePipCanvas(){
   cv.addEventListener('contextmenu', e=>e.preventDefault());
   cv.addEventListener('wheel', e=>{ if(!cv._pipMap) return; e.preventDefault(); const [mx,my]=XY(e); pipZoomAt(mx,my, e.deltaY<0?1.15:1/1.15); }, {passive:false});
   window.addEventListener('resize', ()=>{ if(document.getElementById('pipModal').style.display==='flex') renderPip(); });
+  window.addEventListener('keydown', e=>{
+    if(document.getElementById('pipModal').style.display!=='flex') return;
+    if(e.key!=='Delete' && e.key!=='Backspace') return;
+    const t=e.target, tag=(t&&t.tagName||'').toLowerCase();
+    if(tag==='input'||tag==='textarea'||tag==='select'||(t&&t.isContentEditable)) return;   // don't hijack typing
+    if(_pip.selElev){ e.preventDefault(); elevDelete(_pip.selElev); return; }
+    if(_pip.sel || (_pip.multi&&_pip.multi.size)){ e.preventDefault();
+      const ids=new Set(_pip.multi); if(_pip.sel) ids.add(_pip.sel);
+      project.pips=(project.pips||[]).filter(p=>!ids.has(p.id)); _pip.sel=null; _pip.multi=new Set(); renderPip(); autosaveSoon(); }
+  });
 }
 function pipZoomAt(mx,my,f){
   const cv=document.getElementById('pipCanvas'); const m=cv&&cv._pipMap, tf=_pip._tf; if(!m||!tf) return;
@@ -4912,7 +4922,7 @@ function pipZoomFit(){ _pip.zoom=1; _pip.panX=0; _pip.panY=0; renderPip(); }
 const ELEV_LIB = [
   { key:'person', name:'Person (6′)',       w_mm:520,  h_mm:1829 },
   { key:'stool',  name:'Person on stool',   w_mm:560,  h_mm:1600 },
-  { key:'lounge', name:'Person in lounge',  w_mm:1200, h_mm:950  },
+  { key:'lounge', name:'Person in chair',   w_mm:1050, h_mm:1200 },
   { key:'podium', name:'Person at podium',  w_mm:760,  h_mm:1829 },
   { key:'couch',  name:'Couch + people',    w_mm:2100, h_mm:1150 },
   { key:'stage',  name:'Stage / riser',     w_mm:6096, h_mm:610  },
@@ -4946,37 +4956,49 @@ function elevClearAll(){ if(!(project.elevations||[]).length) return; if(!confir
 function _rr(p,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); p.moveTo(x+r,y); p.arcTo(x+w,y,x+w,y+h,r); p.arcTo(x+w,y+h,x,y+h,r); p.arcTo(x,y+h,x,y,r); p.arcTo(x,y,x+w,y,r); p.closePath(); }
 function _circ(p,cx,cy,r){ p.moveTo(cx+r,cy); p.arc(cx,cy,r,0,Math.PI*2); }
 function _poly(p,pts){ p.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) p.lineTo(pts[i][0],pts[i][1]); p.closePath(); }
-// standing person filling rect (y=head top … y+h=feet)
+// standing person filling rect (y=head top … y+h=feet) — clean pictogram
 function _figStand(p,x,y,w,h){
-  const cx=x+w/2, headR=h*0.062;
-  _circ(p,cx,y+headR*1.05,headR);
-  const shY=y+h*0.165, shW=h*0.105, hipY=y+h*0.50, hipW=h*0.072;
-  _poly(p,[[cx-shW,shY],[cx+shW,shY],[cx+hipW,hipY],[cx-hipW,hipY]]);
-  _rr(p,cx-shW-h*0.043,shY+h*0.015,h*0.045,h*0.31,h*0.02);
-  _rr(p,cx+shW-h*0.002,shY+h*0.015,h*0.045,h*0.31,h*0.02);
-  const legW=h*0.06;
-  _rr(p,cx-hipW,hipY-h*0.01,legW,(y+h)-(hipY-h*0.01),legW*0.4);
-  _rr(p,cx+hipW-legW,hipY-h*0.01,legW,(y+h)-(hipY-h*0.01),legW*0.4);
+  const cx=x+w/2, headR=h*0.072;
+  _circ(p,cx, y+headR*1.05, headR);                                  // head
+  const shY=y+h*0.185, waistY=y+h*0.47, feetY=y+h;
+  const shW=h*0.105, hipW=h*0.072, legW=h*0.062, armW=h*0.038;
+  _poly(p,[[cx-shW,shY],[cx+shW,shY],[cx+hipW,waistY],[cx-hipW,waistY]]);   // torso
+  _rr(p, cx-shW-armW*0.55, shY+h*0.012, armW, h*0.285, armW*0.5);           // left arm
+  _rr(p, cx+shW-armW*0.45, shY+h*0.012, armW, h*0.285, armW*0.5);           // right arm
+  _rr(p, cx-hipW, waistY, legW, feetY-waistY, legW*0.4);                    // left leg
+  _rr(p, cx+hipW-legW, waistY, legW, feetY-waistY, legW*0.4);               // right leg
 }
 // seated person (frontal) within rect; seatFrac = seat height as fraction of rect height from bottom
 function _figSeat(p,x,y,w,h,seatFrac){
   const cx=x+w/2, headR=h*0.1, bot=y+h, seatY=bot-h*seatFrac;
-  _circ(p,cx,y+headR*1.1,headR);
-  const shY=y+h*0.26, shW=w*0.3, hipW=w*0.24;
+  _circ(p,cx,y+headR*1.05,headR);
+  const shY=y+h*0.24, shW=w*0.3, hipW=w*0.22, legW=w*0.16;
   _poly(p,[[cx-shW,shY],[cx+shW,shY],[cx+hipW,seatY],[cx-hipW,seatY]]);       // torso to seat
-  // thighs (seat, horizontal-ish) + lower legs down to floor
-  const legW=w*0.16;
-  _rr(p,cx-hipW,seatY-h*0.02,legW,(bot-seatY),legW*0.4);
-  _rr(p,cx+hipW-legW,seatY-h*0.02,legW,(bot-seatY),legW*0.4);
-  return {cx,seatY,shY,headR};
+  _rr(p,cx-hipW,seatY-h*0.02,legW,bot-seatY,legW*0.4);                        // lower legs to floor
+  _rr(p,cx+hipW-legW,seatY-h*0.02,legW,bot-seatY,legW*0.4);
+  return {cx,seatY,headR};
+}
+// person sitting upright in a chair, side profile facing right (floor = y+h)
+function _figSitSide(p,x,y,w,h){
+  const bot=y+h, seatY=y+h*0.56;
+  // chair
+  _rr(p, x+w*0.17, y+h*0.08, w*0.065, seatY-(y+h*0.08), w*0.03);   // backrest
+  _rr(p, x+w*0.18, seatY, w*0.42, h*0.055, w*0.02);                // seat slab
+  _rr(p, x+w*0.20, seatY, w*0.05, bot-seatY, w*0.02);             // back leg
+  _rr(p, x+w*0.55, seatY, w*0.05, bot-seatY, w*0.02);             // front leg
+  // person (side), facing right
+  const hipX=x+w*0.31, hipY=seatY-h*0.03, shX=x+w*0.28, shY=y+h*0.30;
+  _circ(p, x+w*0.30, y+h*0.17, h*0.105);                           // head
+  _poly(p,[[shX-w*0.055,shY],[shX+w*0.07,shY-h*0.01],[hipX+w*0.10,hipY],[hipX-w*0.05,hipY]]); // torso (slight lean back)
+  _rr(p, hipX-w*0.02, hipY-h*0.07, w*0.26, h*0.095, h*0.035);      // thigh (horizontal)
+  _rr(p, hipX+w*0.205, hipY-h*0.05, w*0.075, bot-hipY+h*0.03, h*0.03); // shin to floor
+  _rr(p, hipX+w*0.20, bot-h*0.035, w*0.15, h*0.045, h*0.02);       // foot
 }
 function elevPath(kind,rx,ry,rw,rh){
   const p=new Path2D();
   if(kind==='person'){ _figStand(p,rx,ry,rw,rh); }
   else if(kind==='stage'){
-    const topH=rh*0.26;
-    _poly(p,[[rx+rw*0.06,ry+topH],[rx+rw,ry],[rx+rw,ry+rh*0.14],[rx+rw*0.06,ry+topH*1.0+rh*0.14]]); // top deck skew
-    _rr(p,rx,ry+topH,rw*0.94,rh-topH,Math.min(6,rw*0.01));                                         // front face
+    p.rect(rx,ry,rw,rh);                                    // simple rectangle riser
   }
   else if(kind==='stool'){
     const g=_figSeat(p,rx,ry,rw,rh,0.40);
@@ -4989,15 +5011,7 @@ function elevPath(kind,rx,ry,rw,rh){
     _rr(p,cx-sw*0.34,ry+rh*0.8,sw*0.68,rh*0.03,rh*0.015);
   }
   else if(kind==='lounge'){
-    // low lounge chair + reclined person (head left, legs right)
-    const bot=ry+rh, cH=rh*0.42, seatTop=bot-cH;
-    _rr(p,rx,bot-cH*1.15,rw*0.22,cH*1.15,rh*0.04);          // chair back (left)
-    _rr(p,rx,seatTop,rw*0.98,cH*0.45,rh*0.04);              // seat slab
-    // person reclined
-    const hr=rh*0.11, hx=rx+rw*0.2, hy=seatTop-hr*0.4;
-    _circ(p,hx,hy,hr);
-    _poly(p,[[rx+rw*0.14,seatTop],[rx+rw*0.30,seatTop-hr*0.6],[rx+rw*0.62,seatTop+rh*0.04],[rx+rw*0.60,seatTop+rh*0.16],[rx+rw*0.14,seatTop+rh*0.14]]); // torso
-    _rr(p,rx+rw*0.55,seatTop+rh*0.02,rw*0.4,rh*0.13,rh*0.05); // legs extended right
+    _figSitSide(p,rx,ry,rw,rh);                             // person sitting upright in a chair
   }
   else if(kind==='podium'){
     // standing presenter (narrower), lectern in front overlapping lower body
