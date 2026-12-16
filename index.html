@@ -546,12 +546,14 @@ canvas{display:block;max-width:100%;max-height:300px}
       <label style="display:flex;align-items:center;gap:5px;padding:6px 10px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:600" title="Show each screen's and PIP's X,Y position on the canvas"><input type="checkbox" id="pipXYcanvas" onchange="pipToggleXYcanvas(this.checked)" style="margin:0"> XY canvas</label>
       <label style="display:flex;align-items:center;gap:5px;padding:6px 10px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:600" title="Show each PIP's X,Y position relative to the screen it sits on"><input type="checkbox" id="pipXYscreen" onchange="pipToggleXYscreen(this.checked)" style="margin:0"> XY on screen</label>
       <label style="display:flex;align-items:center;gap:5px;padding:6px 10px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:600" title="Snap PIP edges &amp; centers to canvas / screen / device edges, corners and centers while dragging"><input type="checkbox" id="pipSnapToggle" checked onchange="pipToggleSnap(this.checked)" style="margin:0"> Snap</label>
+      <label style="display:flex;align-items:center;gap:5px;padding:6px 10px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:600" title="Show the scale-reference elevation overlay (stage, people, furniture). Separate layer — never affects PIP presets or the pixel-accurate Export PNG."><input type="checkbox" id="pipElevToggle" onchange="pipToggleElev(this.checked)" style="margin:0"> Elevation</label>
       <span style="font-size:11px;color:var(--text-dim)">Add PIP:</span>
       <button onclick="pipAdd('16:9')" style="padding:6px 11px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:700">16:9</button>
       <button onclick="pipAdd('4:3')" style="padding:6px 11px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:700">4:3</button>
       <button onclick="pipAdd('1:1')" style="padding:6px 11px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:700">1:1</button>
       <button onclick="pipAdd('free')" style="padding:6px 11px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:700">Free</button>
-      <button onclick="exportPipImage()" title="Pixel-accurate PNG of the canvas with PIPs (no devices)" style="padding:6px 13px;background:var(--accent);border:1px solid var(--accent);border-radius:6px;color:#fff;cursor:pointer;font-size:12px;font-weight:700">⬇ Export PNG</button>
+      <button onclick="exportPipImage()" title="Pixel-accurate PNG of the canvas with PIPs (no devices, no elevation)" style="padding:6px 13px;background:var(--accent);border:1px solid var(--accent);border-radius:6px;color:#fff;cursor:pointer;font-size:12px;font-weight:700">⬇ Export PNG</button>
+      <button onclick="exportPipSceneImage()" title="Full-scene PNG as shown — wall + PIPs + devices + elevation silhouettes" style="padding:6px 13px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:700">⬇ Export PNG (Scene)</button>
       <button onclick="exportPipPresets()" title="Printable sheet of all saved PIP presets — for building PixelHue switcher presets" style="padding:6px 13px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:12px;font-weight:700">🖨 Presets Sheet</button>
       <button onclick="closePip()" style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px">✕</button>
     </div>
@@ -593,6 +595,23 @@ canvas{display:block;max-width:100%;max-height:300px}
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-bottom:6px">PIPs</div>
           <div id="pipList" style="display:flex;flex-direction:column;gap:5px"></div>
           <div id="pipEmptyNote" style="font-size:11px;color:var(--text-dim);padding:4px 0">No PIPs yet — add one above or drag on the canvas.</div>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim)">Elevation (scale reference)</div>
+            <label style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text-dim);cursor:pointer" title="Show the elevation overlay"><input type="checkbox" id="pipElevToggle2" onchange="pipToggleElev(this.checked);var a=document.getElementById('pipElevToggle');if(a)a.checked=this.checked" style="margin:0"> Show</label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">
+            <button onclick="elevAdd('stage')" title="Add a stage / riser" style="padding:4px 8px;background:var(--card2);border:1px solid var(--border);border-radius:5px;color:var(--text);cursor:pointer;font-size:11px;font-weight:600">＋ Stage</button>
+            <button onclick="elevAdd('person')" title="Add a standing person (6′)" style="padding:4px 8px;background:var(--card2);border:1px solid var(--border);border-radius:5px;color:var(--text);cursor:pointer;font-size:11px;font-weight:600">＋ Person</button>
+            <button onclick="elevAdd('stool')" title="Add a person on a stool" style="padding:4px 8px;background:var(--card2);border:1px solid var(--border);border-radius:5px;color:var(--text);cursor:pointer;font-size:11px;font-weight:600">＋ Stool</button>
+            <button onclick="elevAdd('lounge')" title="Add a person in a lounge chair" style="padding:4px 8px;background:var(--card2);border:1px solid var(--border);border-radius:5px;color:var(--text);cursor:pointer;font-size:11px;font-weight:600">＋ Lounge</button>
+            <button onclick="elevAdd('podium')" title="Add a person at a podium" style="padding:4px 8px;background:var(--card2);border:1px solid var(--border);border-radius:5px;color:var(--text);cursor:pointer;font-size:11px;font-weight:600">＋ Podium</button>
+            <button onclick="elevAdd('couch')" title="Add a couch with people" style="padding:4px 8px;background:var(--card2);border:1px solid var(--border);border-radius:5px;color:var(--text);cursor:pointer;font-size:11px;font-weight:600">＋ Couch</button>
+          </div>
+          <div id="pipElevList" style="display:flex;flex-direction:column;gap:6px"></div>
+          <div id="pipElevNote" style="font-size:10.5px;color:var(--text-dim);padding:2px 0">Click an element to add it, then drag it on the canvas. Figures are true-to-scale against the wall; drag the corner handle or the Size slider to adjust. This overlay never changes PIP presets or the pixel-accurate Export PNG — use <b style="color:var(--text)">Export PNG (Scene)</b> to include it.</div>
+          <div style="text-align:right;margin-top:5px"><button onclick="elevClearAll()" style="padding:3px 9px;background:none;border:1px solid var(--border);border-radius:5px;color:var(--text-dim);cursor:pointer;font-size:10.5px">Clear all</button></div>
         </div>
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
@@ -967,7 +986,7 @@ const TILES = [
   // Brightness: 850 nits@7680Hz / 922 nits@3840Hz | Greyscale: 14–16 bit | IP30
   // Viewing angle: H 160° / V 140° | Scan: 1/40 | Neutrik PowerCon
   {name:"Gloshine MT 1.5", ballast_ratio:1.5,       tw:496, th:496, pw:320, ph:320, pitch:1.500, wt_lbs:19.8, power_w:143, bright:850,  rating:"Indoor", proc:"A10s Pro", curve:false, transp:0,
-   depth_mm:62, refresh_hz:"3840/7680", bright_alt:922, view_h:160, view_v:140, greyscale:"14 bit", scan:"1/40", ip:"IP30", power_min_w:71, connector:"PowerCon", inventory:96},
+   depth_mm:62, refresh_hz:"3840/7680", bright_alt:922, view_h:160, view_v:140, greyscale:"14 bit", scan:"1/40", ip:"IP30", power_min_w:71, connector:"PowerCon", inventory:112},
   // idx 4 — Custom (all fields zeroed — fill in as needed)
   {name:"Custom", ballast_ratio:1.5, tw:0, th:0, pw:0, ph:0, pitch:0, wt_lbs:0, power_w:0, bright:0, rating:"Indoor", proc:"", curve:false, transp:0, pending:true},
   // idx 5 — Fabulux Mixed 2.6 (virtual — layout computed from mixedLayout state)
@@ -996,13 +1015,7 @@ function downloadNCP(tileName) {
   if (!ncp) return;
   fetch(ncp.path)
     .then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.blob(); })
-    .then(blob => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = ncp.filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    })
+    .then(blob => { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=ncp.filename; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); })
     .catch(err => alert('Could not load config file: ' + err.message));
 }
 
@@ -1120,7 +1133,7 @@ function makeScreen(name, idx) {
   };
 }
 
-let project = { name: 'Untitled Canvas', canvasPitch: null, screens: [ makeScreen('Screen 1', 0) ], activeIdx: 0, canvasCabling: { signalRuns:null, powerRuns:null }, portMode: 40, backupType: 'split', genlock: false, useCVT10: true, pips: [], devices: [], pipSwatches: [], pipTitle: '', pipColor: '#e8873a', pipLooks: [] };
+let project = { name: 'Untitled Canvas', canvasPitch: null, screens: [ makeScreen('Screen 1', 0) ], activeIdx: 0, canvasCabling: { signalRuns:null, powerRuns:null }, portMode: 40, backupType: 'split', genlock: false, useCVT10: true, pips: [], devices: [], pipSwatches: [], pipTitle: '', pipColor: '#e8873a', pipLooks: [], elevations: [] };
 let state = project.screens[0];
 
 // ── GROUND STACKING SYSTEM ──────────────────────────────────────────────────
@@ -3884,6 +3897,7 @@ function _showPayload(){
     pipTitle:    project.pipTitle || '',
     pipColor:    project.pipColor || '#e8873a',
     pipLooks:    Array.isArray(project.pipLooks) ? project.pipLooks : [],
+    elevations:  Array.isArray(project.elevations) ? project.elevations : [],
   };
 }
 // Load a show payload (from a file or from autosave) into the live project + re-render.
@@ -3926,6 +3940,7 @@ function _applyShow(data){
       project.pipTitle = data.pipTitle || '';
       project.pipColor = data.pipColor || '#e8873a';
       project.pipLooks = Array.isArray(data.pipLooks) ? data.pipLooks.filter(lk=>lk&&Array.isArray(lk.pips)).slice(0,MAX_LOOKS) : [];
+      project.elevations = Array.isArray(data.elevations) ? data.elevations.map(e=>({...e})) : [];
       project.activeIdx   = Math.min(Math.max(0, data.activeIdx|0), project.screens.length-1);
   state = project.screens[project.activeIdx];
   activeAspectKey = state.activeAspectKey || null;
@@ -4005,7 +4020,7 @@ function newShow(){
   clearAutosave();
   project = { name:'Untitled Canvas', canvasPitch:null, screens:[ makeScreen('Screen 1', 0) ], activeIdx:0,
               canvasCabling:{ signalRuns:null, powerRuns:null }, portMode:40, backupType:'split', genlock:false,
-              useCVT10:true, pips:[], devices:[], pipSwatches:[], pipTitle:'', pipColor:'#e8873a', pipLooks:[] };
+              useCVT10:true, pips:[], devices:[], pipSwatches:[], pipTitle:'', pipColor:'#e8873a', pipLooks:[], elevations:[] };
   state = project.screens[0]; activeAspectKey = null;
   renderTabs(); loadScreenUI(); renderSpecs(); calc();
   autosaveShow();
@@ -4479,7 +4494,7 @@ function renderPipLooks(){
       </div>`;
   }).join('') || `<div style="font-size:11px;color:var(--text-dim);padding:2px 0">No presets yet — build a PIP layout, then “＋ Add preset”.</div>`;
 }
-let _pip = { sel:null, selDev:null, multi:new Set(), act:null, lock:false, wired:false, zoom:1, panX:0, panY:0, _tf:null, showText:true, showXYcanvas:false, showXYscreen:false, snap:true };
+let _pip = { sel:null, selDev:null, selElev:null, multi:new Set(), act:null, lock:false, wired:false, zoom:1, panX:0, panY:0, _tf:null, showText:true, showXYcanvas:false, showXYscreen:false, snap:true, showElev:false };
 function pipToggleText(v){ _pip.showText=!!v; renderPip(); }
 function pipToggleXYcanvas(v){ _pip.showXYcanvas=!!v; renderPip(); }
 function pipToggleXYscreen(v){ _pip.showXYscreen=!!v; renderPip(); }
@@ -4539,10 +4554,11 @@ function pipBounds(){
   return { w:Math.round(w), h:Math.round(h) };
 }
 // Bounding box the PIP view must show: the content canvas plus every device rect.
-function pipViewExtent(){
+function pipViewExtent(inclElev){
   const res=canvasResolution();
   let x0=0, y0=0, x1=res.w||0, y1=res.h||0;
   (project.devices||[]).forEach(d=>{ const r=deviceRect(d); x0=Math.min(x0,r.x); y0=Math.min(y0,r.y); x1=Math.max(x1,r.x+r.w); y1=Math.max(y1,r.y+r.h); });
+  if(inclElev && _pip.showElev){ (project.elevations||[]).forEach(e=>{ const r=elevRect(e); if(!r) return; x0=Math.min(x0,r.x); y0=Math.min(y0,r.y); x1=Math.max(x1,r.x+r.w); y1=Math.max(y1,r.y+r.h); }); }
   if(x1<=x0){ x1=x0+ (res.w||100); } if(y1<=y0){ y1=y0+(res.h||100); }
   return { x0, y0, x1, y1, w:x1-x0, h:y1-y0 };
 }
@@ -4710,6 +4726,8 @@ function pipDrawScene(ctx,X,Y,sc,opts){
       if(_pip.showXYscreen){ const so=pipScreenOf(p); if(so){ ctx.fillStyle=grn; ctx.fillText(`scr (${Math.round(p.x-so.sx)}, ${Math.round(p.y-so.sy)})`, rx+4, ly); } }
     }
   });
+  // elevation silhouettes — foreground overlay (only when requested; presets never pass this)
+  if(opts.elev) drawElevations(ctx,X,Y,sc,opts);
 }
 function pipWrapSize(){
   // Deterministic from the window (card 98vw x 96vh minus header 52, footer 52, side panel
@@ -4730,13 +4748,13 @@ function renderPip(){
   const res=pipBounds();
   const hasDev=(project.devices||[]).length>0;
   if((!res.w||!res.h) && !hasDev){ ctx.fillStyle='#8892a6'; ctx.font='13px Segoe UI,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('Add screens in Canvas Layout, or add a device below.', W/2, H/2); cv._pipMap=null; renderPipPanel(); return; }
-  const ext=pipViewExtent();
+  const ext=pipViewExtent(true);
   const pad=30, scFit=Math.min((W-pad*2)/ext.w,(H-pad*2)/ext.h), sc=scFit*(_pip.zoom||1);
   const ox=(W-ext.w*sc)/2 - ext.x0*sc + (_pip.panX||0), oy=(H-ext.h*sc)/2 - ext.y0*sc + (_pip.panY||0);
   _pip._tf={W,H,scFit};
   cv._pipMap={sc,ox,oy};
   const X=x=>ox+x*sc, Y=y=>oy+y*sc;
-  pipDrawScene(ctx,X,Y,sc,{});
+  pipDrawScene(ctx,X,Y,sc,{elev:_pip.showElev});
   const p=pipById(_pip.sel);
   if(p){ const hx=X(p.x+p.w), hy=Y(p.y+p.h); ctx.fillStyle='#fff'; ctx.strokeStyle=pipFgOf(p); ctx.lineWidth=1.5; ctx.beginPath(); ctx.rect(hx-5,hy-5,10,10); ctx.fill(); ctx.stroke(); }
   renderPipPanel();
@@ -4788,6 +4806,7 @@ function renderPipPanel(){
       ${s.pipImage?`<button onclick="pipClearScreenImg(${i})" title="Remove image" style="background:none;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);cursor:pointer;font-size:11px;padding:1px 5px">✕</button>`:''}
     </div>`; }).join(''); }
   renderDeviceList();
+  renderElevList();
   const pl=document.getElementById('pipList'), note=document.getElementById('pipEmptyNote');
   const pips=project.pips||[];
   if(note) note.style.display = pips.length ? 'none' : 'block';
@@ -4828,8 +4847,12 @@ function wirePipCanvas(){
     if(e.shiftKey || e.button===1 || e.button===2){ _pip.act={mode:'pan',sx:mx,sy:my,px:_pip.panX||0,py:_pip.panY||0}; cv.style.cursor='grabbing'; return; }
     const selP=pipById(_pip.sel);
     if(selP){ const hx=m.ox+(selP.x+selP.w)*m.sc, hy=m.oy+(selP.y+selP.h)*m.sc; if(Math.abs(mx-hx)<=8&&Math.abs(my-hy)<=8){ _pip.act={mode:'resize',id:selP.id}; return; } }
+    // selected elevation element's scale handle (top-right)
+    const selE=_pip.showElev?elevById(_pip.selElev):null;
+    if(selE){ const r=elevRect(selE); const hx=m.ox+(r.x+r.w)*m.sc, hy=m.oy+r.y*m.sc; if(Math.abs(mx-hx)<=9&&Math.abs(my-hy)<=9){ _pip.act={mode:'elevscale',id:selE.id}; return; } }
     const hit=[...(project.pips||[])].reverse().find(p=> cx>=p.x&&cx<=p.x+p.w&&cy>=p.y&&cy<=p.y+p.h);
     if(hit){
+      _pip.selElev=null;
       if(e.ctrlKey||e.metaKey){ if(_pip.multi.has(hit.id)) _pip.multi.delete(hit.id); else _pip.multi.add(hit.id); _pip.sel=hit.id; renderPip(); }
       else { _pip.multi=new Set([hit.id]); _pip.sel=hit.id; _pip.act={mode:'move',id:hit.id,dx:cx-hit.x,dy:cy-hit.y}; renderPip(); }
     }
@@ -4837,8 +4860,11 @@ function wirePipCanvas(){
       // Device move: grab the ✥ grip at a device's top-left corner
       const gc=18/m.sc;
       const dhit=[...(project.devices||[])].reverse().find(d=>{ const r=deviceRect(d); return cx>=r.x && cx<=r.x+gc && cy>=r.y && cy<=r.y+gc; });
-      if(dhit){ _pip.selDev=dhit.id; _pip.act={mode:'devmove',id:dhit.id,dx:cx-(dhit.posX||0),dy:cy-(dhit.posY||0)}; renderPip(); return; }
-      _pip.multi=new Set(); const p={ id:pipNewId(), name:pipNextName(), x:cx, y:cy, w:0, h:0, ratio:'free', locked:false, color:pipFg() };
+      if(dhit){ _pip.selDev=dhit.id; _pip.selElev=null; _pip.act={mode:'devmove',id:dhit.id,dx:cx-(dhit.posX||0),dy:cy-(dhit.posY||0)}; renderPip(); return; }
+      // Elevation element move (overlay on top): grab anywhere inside its silhouette box
+      if(_pip.showElev){ const eh=[...(project.elevations||[])].reverse().find(ev=>{ const r=elevRect(ev); return cx>=r.x&&cx<=r.x+r.w&&cy>=r.y&&cy<=r.y+r.h; });
+        if(eh){ _pip.selElev=eh.id; _pip.sel=null; _pip.multi=new Set(); _pip.act={mode:'elevmove',id:eh.id,dx:cx-eh.fx,dy:cy-eh.fy}; renderPip(); return; } }
+      _pip.multi=new Set(); _pip.selElev=null; const p={ id:pipNewId(), name:pipNextName(), x:cx, y:cy, w:0, h:0, ratio:'free', locked:false, color:pipFg() };
       project.pips.push(p); _pip.sel=p.id; _pip.multi=new Set([p.id]); _pip.act={mode:'draw',id:p.id,ox:cx,oy:cy}; renderPip(); }
   });
   cv.addEventListener('pointermove', e=>{
@@ -4847,6 +4873,8 @@ function wirePipCanvas(){
     if(_pip.act.mode==='pan'){ _pip.panX=_pip.act.px+(mx-_pip.act.sx); _pip.panY=_pip.act.py+(my-_pip.act.sy); renderPip(); return; }
     const [cx,cy]=toC(mx,my);
     if(_pip.act.mode==='devmove'){ const d=deviceById(_pip.act.id); if(d){ d.posX=cx-_pip.act.dx; d.posY=cy-_pip.act.dy; renderPip(); } return; }
+    if(_pip.act.mode==='elevmove'){ const ev=elevById(_pip.act.id); if(ev){ ev.fx=cx-_pip.act.dx; ev.fy=cy-_pip.act.dy; renderPip(); } return; }
+    if(_pip.act.mode==='elevscale'){ const ev=elevById(_pip.act.id); if(ev){ const d=elevDef(ev.kind), refP=canvasRefPitch()||2.6, baseH=d.h_mm/refP; ev.scale=Math.max(0.3,Math.min(4,(ev.fy-cy)/baseH)); renderPip(); } return; }
     const p=pipById(_pip.act.id); if(!p) return;
     // PIPs may extend beyond the canvas; the overflow is greyed out when drawn.
     if(_pip.act.mode==='move'){ p.x=cx-_pip.act.dx; p.y=cy-_pip.act.dy; pipSnap(p, m.sc); }
@@ -4856,6 +4884,7 @@ function wirePipCanvas(){
   });
   const up=()=>{ if(_pip.act && _pip.act.mode==='draw'){ const p=pipById(_pip.act.id); if(p && (p.w<8||p.h<8)){ project.pips=project.pips.filter(x=>x.id!==p.id); _pip.sel=null; } else if(p){ p.x=Math.round(p.x); p.y=Math.round(p.y); p.w=Math.round(p.w); p.h=Math.round(p.h); } }
     else if(_pip.act && _pip.act.mode==='devmove'){ const d=deviceById(_pip.act.id); if(d){ d.posX=Math.round(d.posX); d.posY=Math.round(d.posY); } autosaveSoon(); }
+    else if(_pip.act && (_pip.act.mode==='elevmove'||_pip.act.mode==='elevscale')){ const ev=elevById(_pip.act.id); if(ev){ ev.fx=Math.round(ev.fx); ev.fy=Math.round(ev.fy); } autosaveSoon(); }
     else if(_pip.act && _pip.act.mode!=='pan'){ const p=pipById(_pip.act.id); if(p){ p.x=Math.round(p.x); p.y=Math.round(p.y); p.w=Math.round(p.w); p.h=Math.round(p.h); } }
     _pip.act=null; cv.style.cursor='crosshair'; renderPip(); };
   cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
@@ -4867,13 +4896,192 @@ function pipZoomAt(mx,my,f){
   const cv=document.getElementById('pipCanvas'); const m=cv&&cv._pipMap, tf=_pip._tf; if(!m||!tf) return;
   const wx=(mx-m.ox)/m.sc, wy=(my-m.oy)/m.sc;
   _pip.zoom=Math.max(0.2, Math.min(8, (_pip.zoom||1)*f));
-  const ext=pipViewExtent(); const scNew=tf.scFit*_pip.zoom;
+  const ext=pipViewExtent(true); const scNew=tf.scFit*_pip.zoom;
   _pip.panX = mx - wx*scNew - (tf.W-ext.w*scNew)/2 + ext.x0*scNew;
   _pip.panY = my - wy*scNew - (tf.H-ext.h*scNew)/2 + ext.y0*scNew;
   renderPip();
 }
 function pipZoom(f){ const tf=_pip._tf; if(!tf) return; pipZoomAt(tf.W/2, tf.H/2, f); }
 function pipZoomFit(){ _pip.zoom=1; _pip.panX=0; _pip.panY=0; renderPip(); }
+// ─────────────────────────────────────────────────────────────────────────────
+// ELEVATION OVERLAY — scale-reference silhouettes (people, stage, furniture).
+// A separate layer that never touches PIPs, presets, or the pixel-accurate export.
+// True-to-scale: each element's real size (mm) / reference pitch (mm/px) = px.
+// Stored on project.elevations as {id,kind,fx,fy,scale,flip}; fx,fy = the floor
+// point (bottom-centre of the element's bounding box) in canvas content pixels.
+const ELEV_LIB = [
+  { key:'person', name:'Person (6′)',       w_mm:520,  h_mm:1829 },
+  { key:'stool',  name:'Person on stool',   w_mm:560,  h_mm:1600 },
+  { key:'lounge', name:'Person in lounge',  w_mm:1200, h_mm:950  },
+  { key:'podium', name:'Person at podium',  w_mm:760,  h_mm:1829 },
+  { key:'couch',  name:'Couch + people',    w_mm:2100, h_mm:1150 },
+  { key:'stage',  name:'Stage / riser',     w_mm:6096, h_mm:610  },
+];
+function elevDef(kind){ return ELEV_LIB.find(e=>e.key===kind) || ELEV_LIB[0]; }
+function elevSize(e){ const d=elevDef(e.kind), refP=canvasRefPitch()||2.6, s=e.scale||1;
+  return { w:(d.w_mm/refP)*s, h:(d.h_mm/refP)*s }; }
+function elevRect(e){ const sz=elevSize(e); return { x:(e.fx||0)-sz.w/2, y:(e.fy||0)-sz.h, w:sz.w, h:sz.h }; }
+function elevById(id){ return (project.elevations||[]).find(e=>e.id===id)||null; }
+function elevNewId(){ return 'ev'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36); }
+function elevLabel(e){ const d=elevDef(e.kind), s=e.scale||1;
+  return e.kind==='stage' ? (fmtFt(d.w_mm*s)+' wide') : (fmtFt(d.h_mm*s)+' tall'); }
+function pipToggleElev(v){ _pip.showElev=!!v; const a=document.getElementById('pipElevToggle'),b=document.getElementById('pipElevToggle2'); if(a)a.checked=_pip.showElev; if(b)b.checked=_pip.showElev; renderPip(); }
+function elevAdd(kind){
+  const res=canvasResolution(); const hasDev=(project.devices||[]).length>0;
+  if((!res.w||!res.h) && !hasDev){ alert('Add screens in Canvas Layout first.'); return; }
+  const ext=pipViewExtent(); const refP=canvasRefPitch()||2.6;
+  _pip.showElev=true; const cb=document.getElementById('pipElevToggle'); if(cb) cb.checked=true; const cb2=document.getElementById('pipElevToggle2'); if(cb2) cb2.checked=true;
+  const floorY=(res.h||ext.y1);
+  const n=(project.elevations||[]).length, d=elevDef(kind), w=d.w_mm/refP;
+  const baseX=(res.w? res.w*0.18 : ext.x0+ext.w*0.3);
+  const e={ id:elevNewId(), kind, fx:baseX + n*(w*0.45), fy:floorY, scale:1, flip:false };
+  project.elevations.push(e); _pip.selElev=e.id; _pip.sel=null; _pip.multi=new Set();
+  renderPip(); autosaveSoon();
+}
+function elevDelete(id){ project.elevations=(project.elevations||[]).filter(e=>e.id!==id); if(_pip.selElev===id)_pip.selElev=null; renderPip(); autosaveSoon(); }
+function elevSetScale(id,v){ const e=elevById(id); if(e){ e.scale=Math.max(0.3,Math.min(4, parseFloat(v)||1)); renderPip(); autosaveSoon(); } }
+function elevFlip(id){ const e=elevById(id); if(e){ e.flip=!e.flip; renderPip(); autosaveSoon(); } }
+function elevClearAll(){ if(!(project.elevations||[]).length) return; if(!confirm('Remove all elevation elements?')) return; project.elevations=[]; _pip.selElev=null; renderPip(); autosaveSoon(); }
+// path builders (screen coords) — all subpaths wind the same way so one fill() unions them
+function _rr(p,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); p.moveTo(x+r,y); p.arcTo(x+w,y,x+w,y+h,r); p.arcTo(x+w,y+h,x,y+h,r); p.arcTo(x,y+h,x,y,r); p.arcTo(x,y,x+w,y,r); p.closePath(); }
+function _circ(p,cx,cy,r){ p.moveTo(cx+r,cy); p.arc(cx,cy,r,0,Math.PI*2); }
+function _poly(p,pts){ p.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) p.lineTo(pts[i][0],pts[i][1]); p.closePath(); }
+// standing person filling rect (y=head top … y+h=feet)
+function _figStand(p,x,y,w,h){
+  const cx=x+w/2, headR=h*0.062;
+  _circ(p,cx,y+headR*1.05,headR);
+  const shY=y+h*0.165, shW=h*0.105, hipY=y+h*0.50, hipW=h*0.072;
+  _poly(p,[[cx-shW,shY],[cx+shW,shY],[cx+hipW,hipY],[cx-hipW,hipY]]);
+  _rr(p,cx-shW-h*0.043,shY+h*0.015,h*0.045,h*0.31,h*0.02);
+  _rr(p,cx+shW-h*0.002,shY+h*0.015,h*0.045,h*0.31,h*0.02);
+  const legW=h*0.06;
+  _rr(p,cx-hipW,hipY-h*0.01,legW,(y+h)-(hipY-h*0.01),legW*0.4);
+  _rr(p,cx+hipW-legW,hipY-h*0.01,legW,(y+h)-(hipY-h*0.01),legW*0.4);
+}
+// seated person (frontal) within rect; seatFrac = seat height as fraction of rect height from bottom
+function _figSeat(p,x,y,w,h,seatFrac){
+  const cx=x+w/2, headR=h*0.1, bot=y+h, seatY=bot-h*seatFrac;
+  _circ(p,cx,y+headR*1.1,headR);
+  const shY=y+h*0.26, shW=w*0.3, hipW=w*0.24;
+  _poly(p,[[cx-shW,shY],[cx+shW,shY],[cx+hipW,seatY],[cx-hipW,seatY]]);       // torso to seat
+  // thighs (seat, horizontal-ish) + lower legs down to floor
+  const legW=w*0.16;
+  _rr(p,cx-hipW,seatY-h*0.02,legW,(bot-seatY),legW*0.4);
+  _rr(p,cx+hipW-legW,seatY-h*0.02,legW,(bot-seatY),legW*0.4);
+  return {cx,seatY,shY,headR};
+}
+function elevPath(kind,rx,ry,rw,rh){
+  const p=new Path2D();
+  if(kind==='person'){ _figStand(p,rx,ry,rw,rh); }
+  else if(kind==='stage'){
+    const topH=rh*0.26;
+    _poly(p,[[rx+rw*0.06,ry+topH],[rx+rw,ry],[rx+rw,ry+rh*0.14],[rx+rw*0.06,ry+topH*1.0+rh*0.14]]); // top deck skew
+    _rr(p,rx,ry+topH,rw*0.94,rh-topH,Math.min(6,rw*0.01));                                         // front face
+  }
+  else if(kind==='stool'){
+    const g=_figSeat(p,rx,ry,rw,rh,0.40);
+    // stool seat + splayed legs + foot rail
+    const seatY=g.seatY, cx=g.cx, sw=rw*0.5;
+    _rr(p,cx-sw/2,seatY-rh*0.015,sw,rh*0.05,rh*0.02);
+    const legW=rw*0.05, bot=ry+rh;
+    _poly(p,[[cx-sw*0.42,seatY],[cx-sw*0.42+legW,seatY],[cx-sw*0.3,bot],[cx-sw*0.3-legW,bot]]);
+    _poly(p,[[cx+sw*0.42-legW,seatY],[cx+sw*0.42,seatY],[cx+sw*0.3+legW,bot],[cx+sw*0.3,bot]]);
+    _rr(p,cx-sw*0.34,ry+rh*0.8,sw*0.68,rh*0.03,rh*0.015);
+  }
+  else if(kind==='lounge'){
+    // low lounge chair + reclined person (head left, legs right)
+    const bot=ry+rh, cH=rh*0.42, seatTop=bot-cH;
+    _rr(p,rx,bot-cH*1.15,rw*0.22,cH*1.15,rh*0.04);          // chair back (left)
+    _rr(p,rx,seatTop,rw*0.98,cH*0.45,rh*0.04);              // seat slab
+    // person reclined
+    const hr=rh*0.11, hx=rx+rw*0.2, hy=seatTop-hr*0.4;
+    _circ(p,hx,hy,hr);
+    _poly(p,[[rx+rw*0.14,seatTop],[rx+rw*0.30,seatTop-hr*0.6],[rx+rw*0.62,seatTop+rh*0.04],[rx+rw*0.60,seatTop+rh*0.16],[rx+rw*0.14,seatTop+rh*0.14]]); // torso
+    _rr(p,rx+rw*0.55,seatTop+rh*0.02,rw*0.4,rh*0.13,rh*0.05); // legs extended right
+  }
+  else if(kind==='podium'){
+    // standing presenter (narrower), lectern in front overlapping lower body
+    _figStand(p,rx+rw*0.14,ry,rw*0.72,rh);
+    const bot=ry+rh, lecTop=ry+rh*0.42, cx=rx+rw/2;
+    _poly(p,[[cx-rw*0.34,lecTop+rh*0.04],[cx+rw*0.34,lecTop],[cx+rw*0.30,lecTop+rh*0.12],[cx-rw*0.30,lecTop+rh*0.14]]); // slanted top panel
+    _rr(p,cx-rw*0.16,lecTop+rh*0.1,rw*0.32,bot-(lecTop+rh*0.1),rh*0.01);  // column
+  }
+  else if(kind==='couch'){
+    const bot=ry+rh, backTop=ry+rh*0.28, seatTop=ry+rh*0.6;
+    _rr(p,rx,backTop,rw,rh-(backTop-ry),rh*0.06);               // sofa back + body
+    _rr(p,rx,seatTop,rw,bot-seatTop,rh*0.05);                   // seat
+    _rr(p,rx,seatTop-rh*0.06,rw*0.09,bot-seatTop+rh*0.06,rh*0.04);   // left arm
+    _rr(p,rx+rw*0.91,seatTop-rh*0.06,rw*0.09,bot-seatTop+rh*0.06,rh*0.04); // right arm
+    // two seated people heads+torsos above the back
+    [0.32,0.68].forEach(fx=>{ const cx=rx+rw*fx, hr=rh*0.11;
+      _circ(p,cx,ry+hr*1.1,hr);
+      _poly(p,[[cx-rw*0.11,ry+rh*0.22],[cx+rw*0.11,ry+rh*0.22],[cx+rw*0.09,seatTop],[cx-rw*0.09,seatTop]]); });
+  }
+  else { _figStand(p,rx,ry,rw,rh); }
+  return p;
+}
+function drawElevations(ctx,X,Y,sc,opts){
+  (project.elevations||[]).forEach(e=>{
+    const r=elevRect(e); if(!r.w||!r.h) return;
+    const rx=X(r.x), ry=Y(r.y), rw=r.w*sc, rh=r.h*sc;
+    ctx.save();
+    if(e.flip){ ctx.translate(rx+rw,0); ctx.scale(-1,1); ctx.translate(-rx,0); }
+    const path=elevPath(e.kind,rx,ry,rw,rh);
+    ctx.fillStyle = opts.onLight ? 'rgba(96,106,122,0.42)' : 'rgba(178,188,202,0.40)';
+    ctx.fill(path);
+    ctx.strokeStyle = opts.onLight ? 'rgba(60,70,86,0.65)' : 'rgba(214,224,238,0.55)';
+    ctx.lineWidth=1.3; ctx.stroke(path);
+    ctx.restore();
+    const sel = !opts.onLight && e.id===_pip.selElev;
+    if(sel){
+      ctx.strokeStyle='#4a82ff'; ctx.lineWidth=1.6; ctx.setLineDash([5,4]); ctx.strokeRect(rx+.5,ry+.5,rw-1,rh-1); ctx.setLineDash([]);
+      ctx.fillStyle='#4a82ff'; ctx.fillRect(rx,ry,16,16);
+      ctx.fillStyle='#fff'; ctx.font='bold 12px Segoe UI,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('✥',rx+8,ry+8.5);
+      ctx.fillStyle='#fff'; ctx.strokeStyle='#4a82ff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.rect(rx+rw-5,ry-5,10,10); ctx.fill(); ctx.stroke();
+    }
+    if(_pip.showText && rw>30){
+      ctx.fillStyle=opts.onLight?'#39506f':'rgba(255,255,255,.80)'; ctx.font='10px Segoe UI,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top';
+      ctx.fillText(elevLabel(e), rx+rw/2, ry+rh+3);
+    }
+  });
+}
+function renderElevList(){
+  const el=document.getElementById('pipElevList'), note=document.getElementById('pipElevNote');
+  const evs=project.elevations||[];
+  if(note) note.style.display=evs.length?'none':'block';
+  if(!el) return;
+  el.innerHTML=evs.map(e=>{ const d=elevDef(e.kind), sel=e.id===_pip.selElev;
+    return `<div onclick="_pip.selElev='${e.id}';renderPip()" style="display:flex;flex-direction:column;gap:4px;padding:6px 7px;border-radius:6px;cursor:pointer;border:1px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'rgba(74,130,255,0.06)':'transparent'}">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="flex:1;min-width:0;font-size:12px;font-weight:700;color:var(--text)">${escHtml(d.name)}</span>
+        <button onclick="event.stopPropagation();elevFlip('${e.id}')" title="Flip horizontally" style="background:none;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);cursor:pointer;font-size:11px;padding:1px 6px">⇋</button>
+        <button onclick="event.stopPropagation();elevDelete('${e.id}')" title="Remove" style="background:none;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);cursor:pointer;font-size:11px;padding:1px 6px">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-dim)">
+        <span>Size</span><input type="range" min="0.5" max="2.5" step="0.05" value="${e.scale||1}" onclick="event.stopPropagation()" oninput="elevSetScale('${e.id}',this.value)" style="flex:1;min-width:0">
+        <span style="white-space:nowrap">${elevLabel(e)}</span>
+      </div>
+    </div>`; }).join('');
+}
+// Full-scene PNG (wall + PIPs + devices + elevation silhouettes), as shown — the
+// scale-reference render. Keeps the pixel-accurate Export PNG clean and separate.
+async function exportPipSceneImage(){
+  const ext=pipViewExtent(true);
+  if(!ext.w||!ext.h){ alert('Add screens in Canvas Layout first.'); return; }
+  const srcs=[...project.screens.map(s=>s.pipImage), ...(project.devices||[]).map(d=>d.image), ...(project.pips||[]).map(p=>p.image)].filter(Boolean);
+  await Promise.all(srcs.map(_pipLoadImg));
+  const sc=Math.min(2, 1800/Math.max(1,ext.w));
+  const padX=Math.round(ext.w*sc*0.04)+22, padTop=18, padBot=Math.round(ext.h*sc*0.04)+42;
+  const oc=document.createElement('canvas');
+  oc.width=Math.round(ext.w*sc)+padX*2; oc.height=Math.round(ext.h*sc)+padTop+padBot;
+  const ctx=oc.getContext('2d'); ctx.fillStyle='#0d1017'; ctx.fillRect(0,0,oc.width,oc.height);
+  const X=x=>padX+(x-ext.x0)*sc, Y=y=>padTop+(y-ext.y0)*sc;
+  const sE=_pip.selElev, sP=_pip.sel, sD=_pip.selDev; _pip.selElev=_pip.sel=_pip.selDev=null;
+  pipDrawScene(ctx,X,Y,sc,{elev:true,noGrip:true});
+  _pip.selElev=sE; _pip.sel=sP; _pip.selDev=sD;
+  const safe=(project.name||'Canvas').replace(/[^a-z0-9]+/gi,'_').replace(/^_|_$/g,'')||'Canvas';
+  const a=document.createElement('a'); a.download=`OPAV_${safe}_PIP_Scene.png`; a.href=oc.toDataURL('image/png'); a.click();
+}
 // Draw the PIP layout at EXACT canvas pixels onto a 2D context (origin 0,0, scale 1).
 // Screens + PIPs only — no devices, no captions-below, no chrome. Used by the
 // pixel-accurate PNG export and by each saved-look thumbnail on the presets sheet.
